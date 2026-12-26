@@ -1,89 +1,66 @@
-# KIVO-AI-Assistant
-Development of KIVO, a compact personal AI desktop robot featuring an expressive digital face, voice interaction, and modular software architecture.
-
 # Kivo Vace
 
 Asisten suara AI dengan **wajah animasi** bergaya mata neon. Kivo mendengarkan lewat mikrofon, berpikir memakai LLM cloud, lalu menjawab dengan suara, sementara ekspresi wajahnya ikut berubah sesuai keadaan.
 
 ![Desain UI Kivo Vace](docs/images/ui-design.jpeg)
 
+*Desain UI Kivo Vace: empat status utama (Idle, Listening, Thinking, Speaking), enam ekspresi tambahan, dan contoh indikator status.*
 
-> Gambar di atas adalah desain UI Kivo Vace: empat status utama (Idle, Listening, Thinking, Speaking), enam ekspresi tambahan, dan contoh indikator status.
+> **Status repo:** repo ini berisi **dokumentasi dan desain UI** proyek Kivo Vace. Kode sumbernya belum disertakan di sini. Dokumen di folder [`docs/`](docs/) menjelaskan rancangan, konfigurasi, dan cara kerjanya.
+
+## Tentang proyek
+
+Kivo Vace adalah prototipe asisten suara yang dirancang sebagai "kotak asisten AI" dengan layar wajah. Tujuan jangka panjangnya adalah perangkat embedded yang punya suara sendiri dan bisa merangkum informasi penting dari berbagai sumber.
 
 ## Fitur
 
-- **Wajah animasi** (HTML + SVG + CSS, tanpa library): 4 status utama dan 6 ekspresi tambahan, lengkap dengan efek glow, kedip otomatis, dan animasi mulut.
+- **Wajah animasi** (HTML, SVG, CSS): 4 status utama dan 6 ekspresi tambahan, dengan efek glow, kedip otomatis, dan animasi mulut.
 - **Wake word "Halo Kivo"**, dengan toleransi salah dengar (misalnya "Vivo" dijawab "Eh, apa kamu memanggilku?").
-- **Speech-to-text** bahasa Indonesia (Google STT lewat `SpeechRecognition`).
-- **LLM cloud** lewat MindRouter (API kompatibel OpenAI), saat ini memakai `mindrouter/deepseek-v4.1-flash`.
-- **Text-to-speech** dengan suara macOS (`say`, suara Indonesia "Damayanti").
-- **Ekspresi yang dikendalikan LLM**: minta "tunjukkan wajah sedih" dan Kivo benar-benar berekspresi sedih.
+- **Speech-to-text** bahasa Indonesia.
+- **LLM cloud** lewat API yang kompatibel dengan OpenAI (MindRouter).
+- **Text-to-speech** dengan suara macOS (suara Indonesia "Damayanti").
+- **Ekspresi yang dikendalikan LLM**: minta "tunjukkan wajah sedih" dan Kivo berekspresi sedih.
 - **Percakapan lanjutan** tanpa wake word selama beberapa detik setelah Kivo menjawab.
 
-## Cara kerja singkat
-
-```
-Mikrofon -> deteksi suara -> STT -> wake word -> LLM -> TTS -> Speaker
-                                                  |
-                                                  +--> tag ekspresi -> wajah Kivo (GUI)
-```
-
-Detail lengkap ada di [docs/architecture.md](docs/architecture.md).
-
-## Mulai cepat
-
-Prasyarat: macOS, Python 3, [Homebrew](https://brew.sh), akun MindRouter dengan saldo dan API key.
-
-```bash
-git clone <url-repo-ini>
-cd kivo-face
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-brew install flac
-pip install -r requirements.txt
-
-cp .env.example .env        # lalu isi MINDROUTER_API_KEY di file .env
-
-python main_full.py
-```
-
-Saat pertama kali jalan, izinkan akses **Microphone** untuk Terminal atau VS Code. Tunggu sekitar satu detik selagi Kivo mengukur noise ruangan, lalu ucapkan **"Halo Kivo"**.
-
-Panduan lengkap: [docs/setup.md](docs/setup.md).
-
-## Contoh penggunaan
+## Contoh interaksi
 
 | Ucapan | Hasil |
 |---|---|
-| "Halo Kivo" | Dijawab "Ya?", lalu menunggu pertanyaanmu |
+| "Halo Kivo" | Dijawab "Ya?", lalu menunggu pertanyaan |
 | "Halo Kivo, jam berapa sekarang?" | Langsung dijawab |
 | "Vivo" | "Eh, apa kamu memanggilku?" |
 | "Kivo, tunjukkan wajah sedih" | Wajah berubah sedih sambil menjawab |
 | "Pura-pura ngantuk dong" | Wajah mengantuk dengan huruf "Zz" |
 
-## Struktur proyek
+## Cara kerja
 
+```mermaid
+flowchart LR
+    MIC[Mikrofon] --> VAD[Deteksi suara]
+    VAD --> STT[Speech-to-text]
+    STT --> WAKE{Wake word<br/>atau sesi aktif?}
+    WAKE -- tidak --> VAD
+    WAKE -- ya --> LLM[LLM cloud]
+    LLM --> PARSE[Pisahkan tag ekspresi]
+    PARSE --> TTS[Text-to-speech]
+    PARSE --> GUI[Wajah Kivo]
+    TTS --> SPK[Speaker]
 ```
-kivo-face/
-├── main_full.py        # aplikasi utama: wake word + STT + LLM + GUI + TTS
-├── kivo_vace_ui.html   # wajah Kivo (bisa dibuka sendiri di browser)
-├── main.py             # demo: GUI saja, berganti ekspresi otomatis
-├── main_llm.py         # versi awal: input ketik + LLM + TTS (opsional, butuh `pip install anthropic`)
-├── requirements.txt    # dependensi Python
-├── .env.example        # contoh konfigurasi (salin menjadi .env)
-├── .gitignore
-├── LICENSE
-└── docs/               # dokumentasi
-    ├── setup.md
-    ├── configuration.md
-    ├── architecture.md
-    ├── expressions.md
-    ├── troubleshooting.md
-    ├── roadmap.md
-    └── images/
-```
+
+Penjelasan lengkap: [docs/architecture.md](docs/architecture.md).
+
+## Teknologi
+
+| Bagian | Teknologi |
+|---|---|
+| Wajah (GUI) | HTML, SVG, CSS, JavaScript |
+| Jendela desktop | Python, `pywebview` |
+| Deteksi suara | `sounddevice`, `numpy` |
+| Speech-to-text | `SpeechRecognition` (Google STT) |
+| LLM | `openai` SDK ke MindRouter (`deepseek-v4.1-flash`) |
+| Text-to-speech | perintah `say` di macOS |
+
+Dikembangkan di macOS (Apple Silicon) dengan Python 3.14.
 
 ## Dokumentasi
 
@@ -96,7 +73,40 @@ kivo-face/
 | [Troubleshooting](docs/troubleshooting.md) | Error umum dan solusinya |
 | [Roadmap](docs/roadmap.md) | Rencana pengembangan |
 
+## Isi repo
 
-## Status
+```
+.
+├── README.md
+├── LICENSE
+├── requirements.txt    # dependensi Python untuk kode sumber
+├── .env.example        # contoh konfigurasi (salin menjadi .env)
+├── .gitignore
+└── docs/
+    ├── setup.md
+    ├── configuration.md
+    ├── architecture.md
+    ├── expressions.md
+    ├── troubleshooting.md
+    ├── roadmap.md
+    └── images/
+        └── ui-design.jpeg
+```
 
-Prototipe yang aktif dikembangkan. Dikembangkan dan dijalankan di macOS (Apple Silicon) dengan Python 3.14.
+## Roadmap singkat
+
+- Suara Kivo sendiri (voice cloning, hanya dengan persetujuan pemilik suara)
+- Ringkasan informasi baru dan penting dari banyak sumber, per kategori
+- Implementasi ke perangkat embedded
+
+Detail: [docs/roadmap.md](docs/roadmap.md).
+
+## Privasi dan keamanan
+
+- Audio yang terdeteksi suara dikirim ke layanan **Google Speech-to-Text**, termasuk saat standby menunggu wake word.
+- Teks percakapan dikirim ke **MindRouter** dan penyedia model di belakangnya.
+- **Jangan menulis API key di kode**, jangan di-commit ke Git, dan jangan dibagikan lewat screenshot. Simpan di file `.env` (sudah diabaikan oleh `.gitignore`) atau environment variable. Kalau key bocor, hapus dan buat yang baru di dashboard.
+
+## Lisensi
+
+MIT. Lihat [LICENSE](LICENSE).
