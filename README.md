@@ -100,13 +100,3 @@ Dikembangkan di macOS (Apple Silicon) dengan Python 3.14.
 - Implementasi ke perangkat embedded
 
 Detail: [docs/roadmap.md](docs/roadmap.md).
-
-## Privasi dan keamanan
-
-- Audio yang terdeteksi suara dikirim ke layanan **Google Speech-to-Text**, termasuk saat standby menunggu wake word.
-- Teks percakapan dikirim ke **MindRouter** dan penyedia model di belakangnya.
-- **Jangan menulis API key di kode**, jangan di-commit ke Git, dan jangan dibagikan lewat screenshot. Simpan di file `.env` (sudah diabaikan oleh `.gitignore`) atau environment variable. Kalau key bocor, hapus dan buat yang baru di dashboard.
-
-## Lisensi
-
-MIT. Lihat [LICENSE](LICENSE).
